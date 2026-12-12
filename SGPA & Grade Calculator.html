@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SGPA &amp; Grade Calculator</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#1b1f2a;--muted:#6b7280;--line:#e3e6ee;--accent:#4f46e5;--accent-t:#fff;--good:#15803d;--bad:#b91c1c;--soft:#eef0fb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1117;--card:#181b24;--text:#e8eaf0;--muted:#9aa1b2;--line:#2a2f3c;--accent:#818cf8;--accent-t:#0f1117;--good:#4ade80;--bad:#f87171;--soft:#212536;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1117;--card:#181b24;--text:#e8eaf0;--muted:#9aa1b2;--line:#2a2f3c;--accent:#818cf8;--accent-t:#0f1117;--good:#4ade80;--bad:#f87171;--soft:#212536;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.cfg{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:4px}
+input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus{outline:2px solid var(--accent);outline-offset:0}
+.rows{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;padding:6px 6px}
+td{padding:5px 6px;vertical-align:middle}
+td.g{font-weight:700;text-align:center;width:64px}
+td.gp{text-align:center;width:64px;color:var(--muted)}
+td.x{width:40px}
+.fail{color:var(--bad)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px}
+button.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:600}
+button.del{padding:4px 9px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{background:var(--soft);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:1.8rem;line-height:1.2}
+.stat span{font-size:.8rem;color:var(--muted)}
+.stat.main b{color:var(--accent);font-size:2.4rem}
+.msg{margin-top:12px;font-size:.9rem;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600}
+.scale td,.scale th{padding:4px}
+.scale input{padding:5px 8px}
+.err{color:var(--bad);font-size:.85rem;margin-top:8px;min-height:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SGPA &amp; Grade Calculator</h1>
+  <p class="sub">Enter marks and credits for each subject to get your grade and SGPA.</p>
+
+  <div class="card">
+    <div class="cfg">
+      <div style="width:150px"><label for="maxm">Maximum marks per subject</label><input id="maxm" type="number" min="1" value="100"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="rows">
+      <table>
+        <thead><tr><th>Subject</th><th style="width:110px">Marks</th><th style="width:90px">Credits</th><th style="text-align:center">Grade</th><th style="text-align:center">Points</th><th></th></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="actions">
+      <button id="add">+ Add subject</button>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="result">
+      <div class="stat main"><b id="sgpa">–</b><span>SGPA</span></div>
+      <div class="stat"><b id="ogrd">–</b><span>Overall grade</span></div>
+      <div class="stat"><b id="cred">0</b><span>Total credits</span></div>
+      <div class="stat"><b id="pct">–</b><span>Percentage (marks)</span></div>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Grade scale (editable)</summary>
+      <p class="msg" style="margin-top:8px">Edit these to match your university. A subject gets a grade when its percentage is at or above the minimum.</p>
+      <table class="scale"><thead><tr><th>Min %</th><th>Grade</th><th>Grade point</th></tr></thead><tbody id="scale"></tbody></table>
+      <div class="actions"><button id="defscale">Restore default scale</button></div>
+    </details>
+  </div>
+</div>
+
+<script>
+const DEFAULT_SCALE=[[90,"O",10],[80,"A+",9],[70,"A",8],[60,"B+",7],[50,"B",6],[45,"C",5],[40,"P",4],[0,"F",0]];
+let scale=DEFAULT_SCALE.map(r=>r.slice());
+const $=id=>document.getElementById(id);
+const body=$("body");
+
+function addRow(name="",marks="",credits=""){
+  const tr=document.createElement("tr");
+  tr.innerHTML='<td><input class="n" placeholder="Subject name" value="'+name+'"></td>'+
+  '<td><input class="m" type="number" min="0" step="any" placeholder="e.g. 78" value="'+marks+'"></td>'+
+  '<td><input class="c" type="number" min="0" step="any" placeholder="e.g. 3" value="'+credits+'"></td>'+
+  '<td class="g">–</td><td class="gp">–</td><td class="x"><button class="del" title="Remove">✕</button></td>';
+  tr.querySelectorAll("input").forEach(i=>i.addEventListener("input",calc));
+  tr.querySelector(".del").addEventListener("click",()=>{tr.remove();calc();});
+  body.appendChild(tr);
+}
+
+function gradeFor(p){
+  const s=[...scale].sort((a,b)=>b[0]-a[0]);
+  for(const r of s){ if(p>=r[0]) return {g:r[1],p:r[2]}; }
+  return {g:"F",p:0};
+}
+
+function calc(){
+  const max=parseFloat($("maxm").value)||100;
+  let tc=0,tp=0,tm=0,tmax=0,err="",n=0,anyF=false;
+  body.querySelectorAll("tr").forEach(tr=>{
+    const m=parseFloat(tr.querySelector(".m").value);
+    const c=parseFloat(tr.querySelector(".c").value);
+    const gc=tr.querySelector(".g"),pc=tr.querySelector(".gp");
+    gc.textContent="–";pc.textContent="–";gc.classList.remove("fail");
+    if(isNaN(m)||isNaN(c)) return;
+    if(m<0||m>max){err="Marks must be between 0 and "+max+".";return;}
+    if(c<=0){err="Credits must be greater than 0.";return;}
+    const r=gradeFor(m/max*100);
+    gc.textContent=r.g;pc.textContent=r.p;
+    if(r.p===0){gc.classList.add("fail");anyF=true;}
+    tc+=c;tp+=c*r.p;tm+=m*c;tmax+=max*c;n++;
+  });
+  $("err").textContent=err;
+  $("cred").textContent=tc||0;
+  if(!tc){$("sgpa").textContent="–";$("ogrd").textContent="–";$("pct").textContent="–";$("msg").textContent="Fill in marks and credits for at least one subject.";return;}
+  const sg=tp/tc;
+  $("sgpa").textContent=sg.toFixed(2);
+  $("pct").textContent=(tm/tmax*100).toFixed(1)+"%";
+  const top=Math.max(...scale.map(r=>r[2]));
+  const og=[...scale].sort((a,b)=>b[2]-a[2]).find(r=>sg>=r[2]-0.5+0.0001&&r[2]>0)||scale.find(r=>r[2]===0)||["","–",0];
+  $("ogrd").textContent=og[1];
+  $("msg").textContent=(anyF?"You have at least one failing subject. ":"")+"SGPA = Σ(credits × grade points) ÷ Σ credits = "+tp.toFixed(1)+" ÷ "+tc+" over "+n+" subject"+(n>1?"s":"")+".";
+}
+
+function renderScale(){
+  const t=$("scale");t.innerHTML="";
+  scale.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML='<td><input type="number" value="'+r[0]+'"></td><td><input value="'+r[1]+'"></td><td><input type="number" step="any" value="'+r[2]+'"></td>';
+    const ins=tr.querySelectorAll("input");
+    ins[0].addEventListener("input",()=>{scale[i][0]=parseFloat(ins[0].value)||0;calc();});
+    ins[1].addEventListener("input",()=>{scale[i][1]=ins[1].value;calc();});
+    ins[2].addEventListener("input",()=>{scale[i][2]=parseFloat(ins[2].value)||0;calc();});
+    t.appendChild(tr);
+  });
+}
+
+$("add").addEventListener("click",()=>addRow());
+$("maxm").addEventListener("input",calc);
+$("reset").addEventListener("click",()=>{body.innerHTML="";for(let i=0;i<5;i++)addRow();calc();});
+$("defscale").addEventListener("click",()=>{scale=DEFAULT_SCALE.map(r=>r.slice());renderScale();calc();});
+
+for(let i=0;i<5;i++)addRow();
+renderScale();calc();
+</script>
+</body>
+</html>

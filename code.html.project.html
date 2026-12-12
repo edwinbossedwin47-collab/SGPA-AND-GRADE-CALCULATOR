@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SGPA &amp; Grade Calculator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>SGPA &amp; Grade Calculator</h1>
+  <p class="sub">Enter marks and credits for each subject to get your grade and SGPA.</p>
+
+  <div class="card">
+    <div class="cfg">
+      <div style="width:150px"><label for="maxm">Maximum marks per subject</label><input id="maxm" type="number" min="1" value="100"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="rows">
+      <table>
+        <thead><tr><th>Subject</th><th style="width:110px">Marks</th><th style="width:90px">Credits</th><th style="text-align:center">Grade</th><th style="text-align:center">Points</th><th></th></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="actions">
+      <button id="add">+ Add subject</button>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="result">
+      <div class="stat main"><b id="sgpa">–</b><span>SGPA</span></div>
+      <div class="stat"><b id="ogrd">–</b><span>Overall grade</span></div>
+      <div class="stat"><b id="cred">0</b><span>Total credits</span></div>
+      <div class="stat"><b id="pct">–</b><span>Percentage (marks)</span></div>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Grade scale (editable)</summary>
+      <p class="msg" style="margin-top:8px">Edit these to match your university. A subject gets a grade when its percentage is at or above the minimum.</p>
+      <table class="scale"><thead><tr><th>Min %</th><th>Grade</th><th>Grade point</th></tr></thead><tbody id="scale"></tbody></table>
+      <div class="actions"><button id="defscale">Restore default scale</button></div>
+    </details>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
